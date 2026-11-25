@@ -23,119 +23,118 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const introduction = document.querySelector('.sacrix-introduction');
 
-  if (introduction && typeof introduction.animate === 'function') {
+  if (introduction) {
     const stage = introduction.querySelector('.sacrix-stage');
-    const duration = 500;
-    const logo = introduction.querySelector('.sacrix > svg');
+    const logo = stage.querySelector('.sacrix > svg');
     const groups = [...logo.querySelectorAll('.sacrix-sa, .sacrix-crix')];
-    const heading = stage.querySelector('.sacrix-personal h2');
-    const words = [...heading.querySelectorAll('.sacrix-word')];
+    const slogan = logo.querySelector('.sacrix-slogan');
+    const opening = stage.querySelector('.sacrix-opening');
+    const continuation = stage.querySelector('.sacrix-continuation');
+    const words = [...opening.querySelectorAll('.sacrix-word')];
     const textMetrics = document.createElement('canvas').getContext('2d');
-    const easing = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    const targets = [];
+    let pendingFrame = null;
 
-    function measureHandoff(group, word) {
-      const svgBounds = logo.getBoundingClientRect();
-      const wordBounds = word.getBoundingClientRect();
-      const baselineY = word.querySelector('.sacrix-baseline').getBoundingClientRect().top;
-      const viewBox = logo.viewBox.baseVal;
-      const svgScale = svgBounds.width / viewBox.width;
+    function measureHandoff(group, word, screenToSvg) {
+      const range = document.createRange();
+      range.selectNodeContents(word.firstChild);
+      const text = range.getBoundingClientRect();
+      const baseline = word.querySelector('.sacrix-baseline').getBoundingClientRect().top;
+
+      const style = getComputedStyle(word);
+      textMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      textMetrics.fontKerning = style.fontKerning;
+      textMetrics.letterSpacing = style.letterSpacing;
+      const ink = textMetrics.measureText(range.toString());
+      const top = baseline - ink.actualBoundingBoxAscent;
+      const bottom = baseline + ink.actualBoundingBoxDescent;
+      const inkCenterX = text.left + (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
+      const center = new DOMPoint(inkCenterX, (top + bottom) / 2).matrixTransform(screenToSvg);
+
+      // Align the letterforms while the turquoise dot stays with the SVG artwork.
       const bounds = [...group.querySelectorAll('path, rect, polygon')].map(shape => shape.getBBox());
       const left = Math.min(...bounds.map(box => box.x));
       const right = Math.max(...bounds.map(box => box.x + box.width));
-      const top = Math.min(...bounds.map(box => box.y));
-      const bottom = Math.max(...bounds.map(box => box.y + box.height));
-      const style = getComputedStyle(word);
-      textMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      textMetrics.letterSpacing = style.letterSpacing;
-      const ink = textMetrics.measureText(word.textContent);
-      const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
-      const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
-      const groupWidth = right - left;
-      const groupHeight = bottom - top;
-      const scale = Math.min(inkWidth / groupWidth, inkHeight / groupHeight) / svgScale;
-      const inkCenterX = wordBounds.left - ink.actualBoundingBoxLeft + inkWidth / 2;
-      const inkCenterY = baselineY - ink.actualBoundingBoxAscent + inkHeight / 2;
-      const x = (inkCenterX - svgBounds.left) / svgScale - (left + groupWidth / 2 - viewBox.x) * scale;
-      const y = (inkCenterY - svgBounds.top) / svgScale - (top + groupHeight / 2 - viewBox.y) * scale;
-      return `matrix(${scale}, 0, 0, ${scale}, ${x}, ${y})`;
+      const upper = Math.min(...bounds.map(box => box.y));
+      const lower = Math.max(...bounds.map(box => box.y + box.height));
+      const inkHeight = Math.hypot(screenToSvg.c, screenToSvg.d) * (bottom - top);
+      const scale = inkHeight / (lower - upper);
+
+      return {
+        scale,
+        x: center.x - scale * (left + right) / 2,
+        y: center.y - scale * (upper + lower) / 2,
+      };
     }
-    let animations = [];
-    let pendingFrame = null;
+
+    function easeBetween(progress, start, end) {
+      const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
+      return t * t * (3 - 2 * t);
+    }
 
     function updateIntroduction() {
       pendingFrame = null;
       const travel = introduction.offsetHeight - stage.offsetHeight;
-      const progress = travel > 0
-        ? Math.max(0, Math.min(1, -introduction.getBoundingClientRect().top / travel))
-        : 0;
+      const progress = travel > 0 ? -introduction.getBoundingClientRect().top / travel : 0;
+      const arrival = 0.60;
+      const handoffEnd = 0.69;
+      const movement = easeBetween(progress, 0, arrival);
+      // Keep the forms stationary and overlap only the faint ends of their fades.
+      const artworkOpacity = 1 - easeBetween(progress, arrival, 0.655);
+      const openingOpacity = easeBetween(progress, 0.635, handoffEnd);
 
-      for (const animation of animations) animation.currentTime = progress * duration;
-      introduction.classList.toggle('is-personal-visible', progress >= 0.68);
+      groups.forEach((group, index) => {
+        const { scale, x, y } = targets[index];
+        const size = 1 + (scale - 1) * movement;
+        group.setAttribute('transform', `matrix(${size} 0 0 ${size} ${x * movement} ${y * movement})`);
+        group.style.opacity = artworkOpacity;
+      });
+      slogan.style.opacity = 1 - easeBetween(progress, 0.02, 0.45);
+      opening.style.opacity = openingOpacity;
+      continuation.style.opacity = easeBetween(progress, handoffEnd, 0.96);
+      introduction.classList.toggle('is-personal-visible', progress >= handoffEnd);
     }
 
     function queueIntroductionUpdate() {
       if (pendingFrame === null) pendingFrame = requestAnimationFrame(updateIntroduction);
     }
 
-    function setIntroductionMotion() {
-      for (const animation of animations) animation.cancel();
-      animations = [];
-      window.removeEventListener('scroll', queueIntroductionUpdate);
-      window.removeEventListener('resize', setIntroductionMotion);
-      if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
-      pendingFrame = null;
-      introduction.classList.toggle('is-scroll-linked', !motion.matches);
-      introduction.classList.remove('is-personal-visible');
-      if (motion.matches) return;
-
-      const tracks = [
-        ['.sacrix-lockup', [
-          { opacity: 1, offset: 0 },
-          { opacity: 1, offset: 0.58, easing },
-          { opacity: 0, offset: 0.78 },
-          { opacity: 0, offset: 1 },
-        ]],
-        ['.sacrix-personal h2', [
-          { opacity: 0, offset: 0 },
-          { opacity: 0, offset: 0.58, easing },
-          { opacity: 1, offset: 0.78 },
-          { opacity: 1, offset: 1 },
-        ]],
-        ['.sacrix-personal p', [
-          { opacity: 0, transform: 'translateY(0.5rem)', offset: 0 },
-          { opacity: 0, transform: 'translateY(0.5rem)', offset: 0.62 },
-          { opacity: 1, transform: 'none', offset: 0.94 },
-          { opacity: 1, transform: 'none', offset: 1 },
-        ]],
-      ];
-
-      const options = { duration, fill: 'both' };
-      const handoffTracks = textMetrics
-        ? groups.map((group, index) => {
-          const target = measureHandoff(group, words[index]);
-          return group.animate([
-            { transform: 'matrix(1, 0, 0, 1, 0, 0)', offset: 0, easing },
-            { transform: target, offset: 0.58 },
-            { transform: target, offset: 1 },
-          ], options);
-        })
-        : [];
-
-      animations = [
-        ...handoffTracks,
-        ...tracks.map(([selector, keyframes]) =>
-          introduction.querySelector(selector).animate(keyframes, options)),
-      ];
-      for (const animation of animations) animation.pause();
-
-      updateIntroduction();
-      window.addEventListener('scroll', queueIntroductionUpdate, { passive: true });
-      window.addEventListener('resize', setIntroductionMotion);
+    function measureIntroduction() {
+      if (motion.matches || !textMetrics) return;
+      const matrix = logo.getScreenCTM();
+      if (!matrix) return;
+      const screenToSvg = matrix.inverse();
+      groups.forEach((group, index) => {
+        targets[index] = measureHandoff(group, words[index], screenToSvg);
+      });
+      queueIntroductionUpdate();
     }
 
+    function setIntroductionMotion() {
+      const enabled = !motion.matches && Boolean(textMetrics);
+      introduction.classList.toggle('is-scroll-linked', enabled);
+      if (enabled) {
+        measureIntroduction();
+        return;
+      }
+
+      if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
+      pendingFrame = null;
+      targets.length = 0;
+      introduction.classList.remove('is-personal-visible');
+      groups.forEach(group => group.removeAttribute('transform'));
+      [...groups, slogan, opening, continuation].forEach(element => {
+        element.style.removeProperty('opacity');
+      });
+    }
+
+    window.addEventListener('scroll', () => {
+      if (targets.length) queueIntroductionUpdate();
+    }, { passive: true });
+    window.addEventListener('resize', measureIntroduction);
     motion.addEventListener('change', setIntroductionMotion);
     setIntroductionMotion();
-    document.fonts?.ready.then(setIntroductionMotion);
+    document.fonts?.ready.then(measureIntroduction);
   }
 
   const canvas = document.getElementById('hero-canvas');

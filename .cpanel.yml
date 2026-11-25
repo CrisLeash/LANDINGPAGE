@@ -9,5 +9,6 @@ deployment:
     - /bin/cp stylesheet.css "$DEPLOYPATH"
     - /bin/cp stylesheet_PP_TC.css "$DEPLOYPATH"
     - /bin/cp hero.js "$DEPLOYPATH"
+    - /bin/cp logo-animation.js "$DEPLOYPATH"
     - /bin/cp my_script.js "$DEPLOYPATH"
     - /bin/cp -R media "$DEPLOYPATH"
