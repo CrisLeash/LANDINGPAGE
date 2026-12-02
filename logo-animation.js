@@ -1,5 +1,6 @@
 (function initializeLogoAnimation() {
   const logo = document.querySelector('.sacrix > svg');
+  const introduction = logo?.closest('.sacrix-introduction');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!logo || motion.matches || !logo.animate) return;
 
@@ -14,6 +15,8 @@
   const ease = value => value * value * (3 - 2 * value);
   const mix = (from, to, progress) => from + (to - from) * progress;
   const introEnd = 5400;
+  const scrollPlaybackRate = 4;
+  let acceleratedAt;
   let frame;
   let clip;
   let cursorHeight;
@@ -29,13 +32,17 @@
     clip?.remove();
     [lead, ...custom].forEach(letter => letter.style.removeProperty('visibility'));
     custom.forEach((letter, index) => letter.setAttribute('transform', transforms[index]));
-    window.removeEventListener('scroll', handOffToScroll);
+    window.removeEventListener('scroll', accelerateOnScroll);
+    introduction?.classList.remove('is-logo-playing');
+    introduction?.dispatchEvent(new Event('sacrix-logo-finished'));
     window.removeEventListener('pagehide', resetLogoAnimation);
     motion.removeEventListener('change', resetLogoAnimation);
   }
 
-  function handOffToScroll() {
-    if (window.scrollY !== 0) resetLogoAnimation();
+  function accelerateOnScroll() {
+    if (window.scrollY === 0 || acceleratedAt !== undefined) return;
+    acceleratedAt = performance.now();
+    tracks.forEach(track => track.updatePlaybackRate(scrollPlaybackRate));
   }
 
   function animateLogoLetters() {
@@ -149,8 +156,9 @@
     }
 
     function render(now) {
-      const time = now - origin;
-      if (time >= introEnd || window.scrollY !== 0) {
+      const acceleratedElapsed = acceleratedAt === undefined ? 0 : Math.max(0, now - acceleratedAt);
+      const time = now - origin + acceleratedElapsed * (scrollPlaybackRate - 1);
+      if (time >= introEnd) {
         resetLogoAnimation();
         return;
       }
@@ -185,9 +193,10 @@
 
   function play() {
     if (finished || motion.matches || window.scrollY !== 0) return;
+    introduction?.classList.add('is-logo-playing');
     // Hide only while the intro owns the artwork.
     [lead, ...custom].forEach(letter => { letter.style.visibility = 'hidden'; });
-    window.addEventListener('scroll', handOffToScroll, { passive: true });
+    window.addEventListener('scroll', accelerateOnScroll, { passive: true });
     window.addEventListener('pagehide', resetLogoAnimation, { once: true });
     motion.addEventListener('change', resetLogoAnimation);
     startSequence();
@@ -199,4 +208,71 @@
   } else {
     play();
   }
+})();
+
+(function initializeLogoShowcase() {
+  const section = document.querySelector('.logo-showcase');
+  if (!section) return;
+
+  const scene = section.querySelector('.logo-scene');
+  const question = section.querySelector('#logo-showcase-title');
+  const wall = section.querySelector('.logo-wall');
+  const tiles = [...wall.children];
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 580px)');
+  const offsets = [0.2, -0.55, 0.38, -0.7, 0.48, -0.4, 0.52];
+  const clamp = value => Math.max(0, Math.min(1, value));
+  let frame = 0;
+
+  function render() {
+    frame = 0;
+    if (!motion.matches) return;
+
+    const travel = section.clientHeight - scene.offsetHeight;
+    const progress = clamp(-section.getBoundingClientRect().top / (travel || 1));
+    const entrance = clamp((progress - 0.16) / 0.34);
+    const questionDrop = scene.clientHeight / 2 - question.offsetTop - question.offsetHeight / 2;
+    const questionLift = entrance * entrance * (3 - 2 * entrance);
+    section.style.setProperty('--question-shift', `${questionDrop * (1 - questionLift)}px`);
+    section.style.setProperty('--question-opacity', clamp(1 - (progress - 0.42) / 0.26));
+    section.style.setProperty('--answer-opacity', clamp((progress - 0.78) / 0.18));
+    section.style.setProperty('--actions-opacity', clamp((progress - 0.86) / 0.14));
+
+    const reach = Math.min(140, wall.clientWidth * 0.22);
+    const center = wall.clientWidth / 2;
+    tiles.forEach((tile, index) => {
+      const sway = offsets[index % offsets.length];
+      const side = tile.offsetLeft + tile.offsetWidth / 2 < center ? -1 : 1;
+      const delay = 0.18 + (index / (tiles.length - 1)) * 0.21;
+      const phase = clamp((progress - delay) / 0.52);
+      const unsettled = (1 - phase) ** 2;
+      const arc = Math.sin(Math.PI * phase) * (1 - phase);
+      const x = side * reach * (-0.56 * unsettled + 0.7 * arc);
+      const y = reach * ((0.72 + sway * 0.25) * unsettled - 0.48 * arc);
+      tile.style.transform = `translate(${x}px, ${y}px) rotate(${sway * 24 * unsettled}deg) scale(${1 - 0.35 * unsettled})`;
+      tile.style.opacity = clamp(phase / 0.3);
+    });
+  }
+
+  function scheduleRender() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  function syncMotion() {
+    section.classList.toggle('is-animated', motion.matches);
+    if (motion.matches) {
+      window.addEventListener('scroll', scheduleRender, { passive: true });
+      window.addEventListener('resize', scheduleRender);
+      scheduleRender();
+    } else {
+      window.removeEventListener('scroll', scheduleRender);
+      window.removeEventListener('resize', scheduleRender);
+      tiles.forEach(tile => {
+        tile.style.removeProperty('transform');
+        tile.style.removeProperty('opacity');
+      });
+    }
+  }
+
+  motion.addEventListener('change', syncMotion);
+  syncMotion();
 })();

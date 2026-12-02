@@ -29,11 +29,38 @@
     const groups = [...logo.querySelectorAll('.sacrix-sa, .sacrix-crix')];
     const slogan = logo.querySelector('.sacrix-slogan');
     const opening = stage.querySelector('.sacrix-opening');
+    const extension = opening.querySelector('.sacrix-extension');
     const continuation = stage.querySelector('.sacrix-continuation');
     const words = [...opening.querySelectorAll('.sacrix-word')];
     const textMetrics = document.createElement('canvas').getContext('2d');
     const targets = [];
     let pendingFrame = null;
+    let progress = 0;
+    let lastFrame;
+
+    const heading = stage.querySelector('.sacrix-personal h2');
+    heading.setAttribute('aria-label', heading.textContent.replace(/\s+/g, ' ').trim());
+    const characters = [extension, continuation].flatMap(part => {
+      const letters = Array.from(part.textContent, letter => {
+        const character = document.createElement('span');
+        character.className = 'sacrix-character';
+        character.textContent = letter;
+        return character;
+      });
+      part.replaceChildren(...letters);
+      return letters;
+    });
+    let typedCount = 0;
+
+    function typeIntroduction(count) {
+      if (count === typedCount) return;
+      characters[typedCount - 1]?.classList.remove('is-cursor');
+      for (let index = Math.min(typedCount, count); index < Math.max(typedCount, count); index++) {
+        characters[index].classList.toggle('is-typed', index < count);
+      }
+      if (count < characters.length) characters[count - 1]?.classList.add('is-cursor');
+      typedCount = count;
+    }
 
     function measureHandoff(group, word, screenToSvg) {
       const range = document.createRange();
@@ -72,16 +99,27 @@
       return t * t * (3 - 2 * t);
     }
 
-    function updateIntroduction() {
+    function updateIntroduction(now) {
       pendingFrame = null;
       const travel = introduction.offsetHeight - stage.offsetHeight;
-      const progress = travel > 0 ? -introduction.getBoundingClientRect().top / travel : 0;
-      const arrival = 0.60;
-      const handoffEnd = 0.69;
-      const movement = easeBetween(progress, 0, arrival);
-      // Keep the forms stationary and overlap only the faint ends of their fades.
-      const artworkOpacity = 1 - easeBetween(progress, arrival, 0.655);
-      const openingOpacity = easeBetween(progress, 0.635, handoffEnd);
+      const scrollProgress = travel > 0 ? -introduction.getBoundingClientRect().top / travel : 0;
+      const introPlaying = introduction.classList.contains('is-logo-playing');
+      const target = introPlaying ? 0 : Math.max(0, Math.min(1, scrollProgress));
+      const elapsed = lastFrame === undefined ? 1000 / 60 : Math.min(now - lastFrame, 50);
+      lastFrame = now;
+
+      // Keep tracking the scroll position smoothly after a quick swipe or the intro's release.
+      progress += (target - progress) * (1 - Math.exp(-elapsed / 85));
+      if (Math.abs(target - progress) > 0.001) {
+        queueIntroductionUpdate();
+      } else {
+        progress = target;
+        lastFrame = undefined;
+      }
+
+      const movement = easeBetween(progress, 0, 0.68);
+      const openingOpacity = easeBetween(progress, 0.47, 0.74);
+      const artworkOpacity = 1 - openingOpacity;
 
       groups.forEach((group, index) => {
         const { scale, x, y } = targets[index];
@@ -91,8 +129,9 @@
       });
       slogan.style.opacity = 1 - easeBetween(progress, 0.02, 0.45);
       opening.style.opacity = openingOpacity;
-      continuation.style.opacity = easeBetween(progress, handoffEnd, 0.96);
-      introduction.classList.toggle('is-personal-visible', progress >= handoffEnd);
+      const typingProgress = Math.max(0, Math.min(1, (progress - 0.61) / 0.37));
+      typeIntroduction(Math.floor(typingProgress * characters.length));
+      introduction.classList.toggle('is-personal-visible', progress >= 0.82);
     }
 
     function queueIntroductionUpdate() {
@@ -121,9 +160,12 @@
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
       pendingFrame = null;
       targets.length = 0;
+      progress = 0;
+      lastFrame = undefined;
+      typeIntroduction(0);
       introduction.classList.remove('is-personal-visible');
       groups.forEach(group => group.removeAttribute('transform'));
-      [...groups, slogan, opening, continuation].forEach(element => {
+      [...groups, slogan, opening].forEach(element => {
         element.style.removeProperty('opacity');
       });
     }
@@ -131,6 +173,10 @@
     window.addEventListener('scroll', () => {
       if (targets.length) queueIntroductionUpdate();
     }, { passive: true });
+    introduction.addEventListener('sacrix-logo-finished', () => {
+      if (!targets.length || motion.matches) return;
+      queueIntroductionUpdate();
+    });
     window.addEventListener('resize', measureIntroduction);
     motion.addEventListener('change', setIntroductionMotion);
     setIntroductionMotion();
