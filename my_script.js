@@ -84,9 +84,9 @@ document.addEventListener('DOMContentLoaded', function () {
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `
     <button class="lightbox-close" aria-label="Close">×</button>
-    <button class="lightbox-prev" aria-label="Previous">‹</button>
+    <button class="lightbox-prev">Previous</button>
     <img class="lightbox-img" alt="">
-    <button class="lightbox-next" aria-label="Next">›</button>
+    <button class="lightbox-next">Next</button>
     <p class="lightbox-caption"></p>`;
   document.body.appendChild(overlay);
 

@@ -5,35 +5,73 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SACRIX | Portfolio</title>
     <link rel="icon" type="image/svg+xml" href="media/favicon_sacrix.svg">
-    <link rel="stylesheet" href="stylesheet.css?v=logo-stories-1">
+    <link rel="stylesheet" href="stylesheet.css?v=single-mark-3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Display&display=swap" rel="stylesheet">
 </head>
 <body class="portfolio-page">
-    <main>
-        <header class="portfolio-header">
-            <a href="index.html">← SACRIX home</a>
+    <header class="site-header">
+        <nav class="site-header-inner" aria-label="Site navigation">
+            <a class="site-header-brand" href="index.html" aria-label="SACRIX home"><img src="media/sacrix-header.svg" alt="" width="110" height="33"></a>
             <h1>Portfolio</h1>
-        </header>
+            <a href="#logo-collection">Browse all logos</a>
+        </nav>
+    </header>
+    <main>
 <section class="gallery portfolio-gallery" aria-label="Portfolio">
-    <section class="gallery-category" aria-labelledby="logo-stories-title">
+    <section class="gallery-category portfolio-stories" aria-labelledby="logo-stories-title">
         <h2 id="logo-stories-title">Logo stories</h2>
         <article class="logo-story" aria-labelledby="marine-life-mission">
             <header>
                 <h3 id="marine-life-mission" tabindex="-1">Marine Life Mission</h3>
-                <p>The Marine Life Mission mark pairs a wave-like outline with a central cutout. The two versions share that silhouette, with subtle changes to the curves.</p>
+                <p>Marine Life Mission needed a refreshed identity and a campaign to promote its existing products. The project included a logo redesign, social media posts, and ads.</p>
+                <p>The redesign draws on a fish, a wave, and the two Ms in the name. The wave shapes the top of the rounded M, while the fish appears in the negative space.</p>
             </header>
-            <div class="logo-variants">
+            <div class="logo-variants logo-comparison">
                 <figure>
-                    <img src="media/logos/marine-life-mission.png" alt="Marine Life Mission logo">
-                    <figcaption>Logo</figcaption>
+                    <img src="media/logos/stories/marinelife/before.png" alt="Original Marine Life Mission wordmark with a sea turtle between the words" width="500" height="224">
+                    <figcaption>Before</figcaption>
                 </figure>
                 <figure>
-                    <img src="media/logos/marine-life-mission-variant.png" alt="Alternate Marine Life Mission logo">
-                    <figcaption>Alternate version</figcaption>
+                    <img src="media/logos/marine-life-mission.png" alt="Redesigned Marine Life Mission mark with a wave-shaped M and a fish cutout">
+                    <figcaption>After</figcaption>
                 </figure>
             </div>
             <div class="logo-actions">
-                <a class="logo-contact" href="https://www.instagram.com/crisleash/" target="_blank" rel="noopener noreferrer">Start a logo project ↗</a>
-                <a href="#logo-collection">Browse all logos ↓</a>
+                <a href="https://www.behance.net/gallery/233291479/Marine-Life-Mission?tracking_source=services_modal" target="_blank" rel="noopener noreferrer">View project on Behance</a>
+            </div>
+        </article>
+        <article class="logo-story" aria-labelledby="villa-nika">
+            <header>
+                <h3 id="villa-nika" tabindex="-1">Villa Nika</h3>
+                <p>The owners of Villa Nika, a holiday rental on the island of Krk, Croatia, wanted a recognizable, memorable identity for the property.</p>
+                <p>The logo concepts presented to the owners centered on Nika, a name with special meaning to the family. The wave represents the sea, and the straight line beneath it represents the foundation of the house.</p>
+            </header>
+            <div class="logo-variants">
+                <figure>
+                    <img class="villa-nika-logo" src="media/logos/villa-nika.png" alt="Villa Nika logo" loading="lazy">
+                    <figcaption>Logo concept</figcaption>
+                </figure>
+            </div>
+            <div class="logo-actions">
+                <a href="https://www.behance.net/gallery/234613265/Villa-Nika" target="_blank" rel="noopener noreferrer">View project on Behance</a>
+            </div>
+        </article>
+        <article class="logo-story" aria-labelledby="neokonstruktor">
+            <header>
+                <h3 id="neokonstruktor" tabindex="-1">NEOKonstruktor</h3>
+                <p>UP Robotics planned to launch NEOKonstruktor as a construction company. The project developed a visual identity concept for the new business.</p>
+                <p>Angular shapes form a three-dimensional mark. A diagonal creates an N, and a turquoise accent highlights the point where the upper planes meet.</p>
+            </header>
+            <div class="logo-variants">
+                <figure>
+                    <img src="media/logos/stories/neokonstruktor-light.png" alt="NEOKonstruktor logo with an angular N and a turquoise accent" loading="lazy">
+                    <figcaption>Logo concept</figcaption>
+                </figure>
+            </div>
+            <div class="logo-actions">
+                <a href="https://www.behance.net/gallery/233291713/NEOKonstruktor?tracking_source=services_modal" target="_blank" rel="noopener noreferrer">View project on Behance</a>
             </div>
         </article>
     </section>
@@ -54,7 +92,7 @@
                 </li>
                 <li id="logo-marine-life-mission">
                     <img src="media/logos/marine-life-mission.png" alt="" loading="lazy">
-                    <span><a href="#marine-life-mission">Marine Life Mission<small>See the story →</small></a></span>
+                    <span><a href="#marine-life-mission">Marine Life Mission<small>See the story</small></a></span>
                 </li>
                 <li id="logo-tatiana-mourao">
                     <img src="media/logos/tatiana-mourao.png" alt="" loading="lazy">
@@ -109,16 +147,16 @@
                     <span>Draki Kop</span>
                 </li>
                 <li id="logo-neokonstruktor">
-                    <img src="media/logos/neokonstruktor.png" alt="" loading="lazy">
-                    <span>Neokonstruktor</span>
+                    <img src="media/logos/stories/neokonstruktor-light.png" alt="" loading="lazy">
+                    <span><a href="#neokonstruktor">NEOKonstruktor<small>See the story</small></a><small><a href="https://www.behance.net/gallery/233291713/NEOKonstruktor?tracking_source=services_modal" target="_blank" rel="noopener noreferrer">View project on Behance</a></small></span>
                 </li>
                 <li id="logo-sports-entertainment">
                     <img src="media/logos/sports-entertainment.png" alt="" loading="lazy">
                     <span>The Sports and Entertainment Group</span>
                 </li>
                 <li id="logo-villa-nika">
-                    <img src="media/logos/villa-nika.png" alt="" loading="lazy">
-                    <span>Villa Nika</span>
+                    <img class="villa-nika-logo" src="media/logos/villa-nika.png" alt="" loading="lazy">
+                    <span><a href="#villa-nika">Villa Nika<small>See the story</small></a><small><a href="https://www.behance.net/gallery/234613265/Villa-Nika" target="_blank" rel="noopener noreferrer">View project on Behance</a></small></span>
                 </li>
         </ul>
     </section>
@@ -129,7 +167,7 @@
                 <img src="media/behance_screenshot.jpeg" alt="behance portfolio">
                 <figcaption class="card-body">
                     <h3>Volunteer work</h3>
-                    <a class="card-link" href="https://www.behance.net/gallery/232212367/Volunteer-works" target="_blank" rel="noopener noreferrer">View on Behance ↗</a>
+                    <a class="card-link" href="https://www.behance.net/gallery/232212367/Volunteer-works" target="_blank" rel="noopener noreferrer">View on Behance</a>
                 </figcaption>
             </figure>
             <figure class="gallery-card">
@@ -137,7 +175,7 @@
                 <figcaption class="card-body">
                     <h3>globalcareerstribe.com</h3>
                     <p class="project-description">Global Careers Tribe — UI/UX design project by SACRIX</p>
-                    <a class="card-link" href="https://globalcareerstribe.com/" target="_blank" rel="noopener noreferrer">Go to project ↗</a>
+                    <a class="card-link" href="https://globalcareerstribe.com/" target="_blank" rel="noopener noreferrer">Go to project</a>
                 </figcaption>
             </figure>
     
@@ -146,7 +184,7 @@
                 <figcaption class="card-body">
                     <h3>up.hr</h3>
                     <p class="project-description">UP Robotics (up.hr) — visual identity &amp; landing page by SACRIX</p>
-                    <a class="card-link" href="https://up.hr/" target="_blank" rel="noopener noreferrer">Go to project ↗</a>
+                    <a class="card-link" href="https://up.hr/" target="_blank" rel="noopener noreferrer">Go to project</a>
                 </figcaption>
             </figure>
             <figure class="gallery-card">
@@ -154,7 +192,7 @@
                 <figcaption class="card-body">
                     <h3>litterapp.net</h3>
                     <p class="project-description">LitterApp — web development project by SACRIX</p>
-                    <a class="card-link" href="https://litterapp.net/" target="_blank" rel="noopener noreferrer">Go to project ↗</a>
+                    <a class="card-link" href="https://litterapp.net/" target="_blank" rel="noopener noreferrer">Go to project</a>
                 </figcaption>
             </figure>
         </div>

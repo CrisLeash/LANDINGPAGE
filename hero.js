@@ -28,28 +28,44 @@
     const logo = stage.querySelector('.sacrix > svg');
     const groups = [...logo.querySelectorAll('.sacrix-sa, .sacrix-crix')];
     const slogan = logo.querySelector('.sacrix-slogan');
-    const opening = stage.querySelector('.sacrix-opening');
-    const extension = opening.querySelector('.sacrix-extension');
-    const continuation = stage.querySelector('.sacrix-continuation');
-    const words = [...opening.querySelectorAll('.sacrix-word')];
-    const textMetrics = document.createElement('canvas').getContext('2d');
-    const targets = [];
+    const header = document.querySelector('.site-header');
+    const headerLogo = header.querySelector('.site-header-brand');
+    const typing = header.querySelector('.sacrix-typing');
+    const logoBox = logo.viewBox.baseVal;
+    const morph = logo.querySelector('.sacrix-morph');
+    const word = morph.querySelector('.sacrix-morph-word');
+    const originalDot = logo.querySelector('#circleAnimation');
+    const squashDot = logo.querySelector('.sacrix-squash-dot');
+    const h = word.querySelector('.sacrix-morph-h');
+    const outlines = logo.querySelectorAll('.sacrix-sa path, .sacrix-crix path, .sacrix-crix rect');
+    const letters = [...outlines, outlines[0]].map(outline => outline.cloneNode());
+    letters.push(h);
+    const typedDot = originalDot.cloneNode();
+    typedDot.removeAttribute('id');
+    word.replaceChildren(...letters, typedDot);
+    const offsets = [0, 0, 0, 0, 0, 88, 3];
+    const spacing = [-6, -6, 6, 6, 6, 6, 2];
+    const cross = morph.querySelector('.sacrix-morph-cross');
+    const strokes = [...cross.children];
+    const cursor = morph.querySelector('.sacrix-morph-cursor');
+    const figures = [...morph.querySelectorAll('.sacrix-morph-figure')];
     let pendingFrame = null;
     let progress = 0;
     let lastFrame;
 
-    const heading = stage.querySelector('.sacrix-personal h2');
-    heading.setAttribute('aria-label', heading.textContent.replace(/\s+/g, ' ').trim());
-    const characters = [extension, continuation].flatMap(part => {
-      const letters = Array.from(part.textContent, letter => {
-        const character = document.createElement('span');
-        character.className = 'sacrix-character';
-        character.textContent = letter;
-        return character;
-      });
-      part.replaceChildren(...letters);
-      return letters;
+    const copy = header.querySelector('.site-header-intro');
+    const accessibleCopy = document.createElement('span');
+    accessibleCopy.className = 'site-header-intro-accessible';
+    accessibleCopy.textContent = copy.textContent;
+    copy.prepend(accessibleCopy);
+    typing.setAttribute('aria-hidden', 'true');
+    const characters = Array.from(typing.textContent, letter => {
+      const character = document.createElement('span');
+      character.className = 'sacrix-character';
+      character.textContent = letter;
+      return character;
     });
+    typing.replaceChildren(...characters);
     let typedCount = 0;
 
     function typeIntroduction(count) {
@@ -62,38 +78,6 @@
       typedCount = count;
     }
 
-    function measureHandoff(group, word, screenToSvg) {
-      const range = document.createRange();
-      range.selectNodeContents(word.firstChild);
-      const text = range.getBoundingClientRect();
-      const baseline = word.querySelector('.sacrix-baseline').getBoundingClientRect().top;
-
-      const style = getComputedStyle(word);
-      textMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      textMetrics.fontKerning = style.fontKerning;
-      textMetrics.letterSpacing = style.letterSpacing;
-      const ink = textMetrics.measureText(range.toString());
-      const top = baseline - ink.actualBoundingBoxAscent;
-      const bottom = baseline + ink.actualBoundingBoxDescent;
-      const inkCenterX = text.left + (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
-      const center = new DOMPoint(inkCenterX, (top + bottom) / 2).matrixTransform(screenToSvg);
-
-      // Align the letterforms while the turquoise dot stays with the SVG artwork.
-      const bounds = [...group.querySelectorAll('path, rect, polygon')].map(shape => shape.getBBox());
-      const left = Math.min(...bounds.map(box => box.x));
-      const right = Math.max(...bounds.map(box => box.x + box.width));
-      const upper = Math.min(...bounds.map(box => box.y));
-      const lower = Math.max(...bounds.map(box => box.y + box.height));
-      const inkHeight = Math.hypot(screenToSvg.c, screenToSvg.d) * (bottom - top);
-      const scale = inkHeight / (lower - upper);
-
-      return {
-        scale,
-        x: center.x - scale * (left + right) / 2,
-        y: center.y - scale * (upper + lower) / 2,
-      };
-    }
-
     function easeBetween(progress, start, end) {
       const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
       return t * t * (3 - 2 * t);
@@ -103,8 +87,13 @@
       pendingFrame = null;
       const travel = introduction.offsetHeight - stage.offsetHeight;
       const scrollProgress = travel > 0 ? -introduction.getBoundingClientRect().top / travel : 0;
+      // Keep the original 95 viewport units of motion and add 30 for the name to hold.
+      const holdAt = 0.86;
+      const holdLength = 30 / 95;
+      const timeline = scrollProgress * (1 + holdLength);
+      const timeAfterHold = Math.max(0, timeline - holdAt - holdLength);
       const introPlaying = introduction.classList.contains('is-logo-playing');
-      const target = introPlaying ? 0 : Math.max(0, Math.min(1, scrollProgress));
+      const target = introPlaying ? 0 : Math.max(0, Math.min(1, Math.min(timeline, holdAt) + timeAfterHold));
       const elapsed = lastFrame === undefined ? 1000 / 60 : Math.min(now - lastFrame, 50);
       lastFrame = now;
 
@@ -117,70 +106,136 @@
         lastFrame = undefined;
       }
 
-      const movement = easeBetween(progress, 0, 0.68);
-      const openingOpacity = easeBetween(progress, 0.47, 0.74);
-      const artworkOpacity = 1 - openingOpacity;
-
-      groups.forEach((group, index) => {
-        const { scale, x, y } = targets[index];
-        const size = 1 + (scale - 1) * movement;
-        group.setAttribute('transform', `matrix(${size} 0 0 ${size} ${x * movement} ${y * movement})`);
-        group.style.opacity = artworkOpacity;
+      const rise = easeBetween(progress, 0, 0.075);
+      const drop = easeBetween(progress, 0.075, 0.15);
+      const squash = easeBetween(progress, 0.135, 0.19);
+      const flatten = 1 - 0.92 * squash;
+      const wordmarkBottom = 63.5;
+      const dotY = 35 - 12 * rise + (wordmarkBottom - 23) * drop;
+      const dotWidth = 1 + 4.5 * squash;
+      const dotHeight = 1 - 0.84 * squash;
+      originalDot.style.opacity = Number(progress === 0);
+      squashDot.style.opacity = Number(progress > 0) * (1 - easeBetween(progress, 0.18, 0.23));
+      squashDot.setAttribute('transform', `translate(121.2 ${dotY}) scale(${dotWidth} ${dotHeight}) translate(-121.2 -35)`);
+      groups.forEach(group => {
+        group.setAttribute('transform', `translate(0 ${wordmarkBottom * (1 - flatten)}) scale(1 ${flatten})`);
+        group.style.opacity = 1 - easeBetween(progress, 0.19, 0.26);
       });
-      slogan.style.opacity = 1 - easeBetween(progress, 0.02, 0.45);
-      opening.style.opacity = openingOpacity;
-      const typingProgress = Math.max(0, Math.min(1, (progress - 0.61) / 0.37));
-      typeIntroduction(Math.floor(typingProgress * characters.length));
-      introduction.classList.toggle('is-personal-visible', progress >= 0.82);
+      slogan.style.opacity = 1 - easeBetween(progress, 0.02, 0.19);
+
+      const typed = Math.min(5, Math.max(0, Math.floor((progress - 0.24) / 0.029) + 1));
+      const split = easeBetween(progress, 0.40, 0.48);
+      const stand = easeBetween(progress, 0.46, 0.52);
+      const approach = easeBetween(progress, 0.51, 0.59);
+      const gap = easeBetween(progress, 0.59, 0.71);
+      const brace = Math.sin(gap * Math.PI);
+      const walk = easeBetween(progress, 0.71, 0.83);
+      const finish = easeBetween(progress, 0.81, 0.86);
+      const step = Math.sin(walk * Math.PI * 8) * Math.sin(walk * Math.PI);
+
+      letters.forEach((letter, index) => {
+        const lateLetter = index >= 5;
+        const origin = index === 5 ? 138 : 161;
+        letter.style.opacity = lateLetter ? finish : Number(index < typed);
+        const shift = offsets[index] + spacing[index] * gap;
+        const stretch = lateLetter ? 0.18 + 0.82 * finish : 1;
+        letter.setAttribute('transform', `translate(${shift + (origin - shift) * (1 - stretch)} 0) scale(${stretch} 1)`);
+      });
+      typedDot.style.opacity = Number(typed === 5);
+      typedDot.setAttribute('transform', `translate(${spacing[4] * gap} 0)`);
+      cursor.style.opacity = Number(progress >= 0.22 && progress < 0.39);
+      cursor.setAttribute('transform', `translate(${[40, 59, 80, 102, 117, 126][typed]} 0)`);
+      cross.style.opacity = easeBetween(progress, 0.39, 0.415) * (1 - stand);
+      strokes.forEach((stroke, index) => {
+        const side = index === 0 ? -1 : 1;
+        stroke.setAttribute('transform', `translate(${136 + side * 6 * split} 48) rotate(${side * 38 * (1 - split)})`);
+      });
+      figures.forEach((figure, index) => {
+        const side = index === 0 ? -1 : 1;
+        const start = 136 + side * 6;
+        const insideGap = 79.5 + side * (1.5 + 6 * gap);
+        const end = index === 0 ? 143 : 163;
+        const besideGap = start + (insideGap - start) * approach;
+        const x = besideGap + (end - besideGap) * walk;
+        const approachStep = Math.sin(approach * Math.PI * 8) * Math.sin(approach * Math.PI);
+        const y = 50 + 11 * Math.sin(approach * Math.PI)
+          + 11 * Math.sin(walk * Math.PI) - Math.abs(step) * 1.4;
+        figure.style.opacity = stand * (1 - finish);
+        figure.setAttribute('transform', `translate(${x} ${y}) rotate(${side * brace * 17})`);
+        [...figure.querySelectorAll('.sacrix-figure-leg')].forEach((leg, legIndex) => {
+          const stride = (legIndex === 0 ? -1 : 1) * (step + approachStep) * 28;
+          leg.setAttribute('transform', `rotate(${stride + side * brace * 12} 0 1)`);
+        });
+      });
+
+      const movement = easeBetween(progress, holdAt, 0.94);
+      const close = easeBetween(progress, 0.94, 0.965);
+      const reopen = easeBetween(progress, 0.965, 0.99);
+      const headerOpacity = easeBetween(progress, 0.86, 0.95);
+      const source = logo.getBoundingClientRect();
+      const destination = headerLogo.getBoundingClientRect();
+      const unit = source.width / logoBox.width;
+      const scale = destination.width / (139 * unit);
+      const size = 1 + (scale - 1) * movement;
+      const height = size * (1 - 0.94 * close);
+      const x = (logoBox.x + (destination.left + destination.width / 2 - source.left) / unit - 103.5 * scale) * movement;
+      const y = (logoBox.y + (destination.top + destination.height / 2 - source.top) / unit - 48 * scale) * movement;
+      morph.setAttribute('transform', `matrix(${size} 0 0 ${height} ${x} ${y + 48 * (size - height)})`);
+      // Swap the two outlines only once they share the same flattened silhouette.
+      morph.style.opacity = progress < 0.965 ? easeBetween(progress, 0.22, 0.24) : 0;
+      header.style.setProperty('--header-opacity', headerOpacity);
+      header.style.setProperty('--header-logo-opacity', Number(progress >= 0.965));
+      header.style.setProperty('--header-logo-scale', 0.06 + 0.94 * reopen);
+      header.inert = headerOpacity === 0;
+      const continuation = Math.max(0, Math.min(1, (progress - 0.93) / 0.07));
+      typeIntroduction(Math.floor(continuation * characters.length));
+      const copyOpacity = 1 - easeBetween(scrollProgress, 1.13, 1.48);
+      copy.style.opacity = copyOpacity;
+      copy.setAttribute('aria-hidden', String(copyOpacity === 0));
     }
 
     function queueIntroductionUpdate() {
       if (pendingFrame === null) pendingFrame = requestAnimationFrame(updateIntroduction);
     }
 
-    function measureIntroduction() {
-      if (motion.matches || !textMetrics) return;
-      const matrix = logo.getScreenCTM();
-      if (!matrix) return;
-      const screenToSvg = matrix.inverse();
-      groups.forEach((group, index) => {
-        targets[index] = measureHandoff(group, words[index], screenToSvg);
-      });
-      queueIntroductionUpdate();
-    }
-
     function setIntroductionMotion() {
-      const enabled = !motion.matches && Boolean(textMetrics);
-      introduction.classList.toggle('is-scroll-linked', enabled);
-      if (enabled) {
-        measureIntroduction();
+      introduction.classList.toggle('is-scroll-linked', !motion.matches);
+      header.classList.toggle('is-scroll-linked', !motion.matches);
+      if (!motion.matches) {
+        header.inert = true;
+        queueIntroductionUpdate();
         return;
       }
 
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
       pendingFrame = null;
-      targets.length = 0;
       progress = 0;
       lastFrame = undefined;
       typeIntroduction(0);
-      introduction.classList.remove('is-personal-visible');
+      copy.style.removeProperty('opacity');
+      copy.removeAttribute('aria-hidden');
       groups.forEach(group => group.removeAttribute('transform'));
-      [...groups, slogan, opening].forEach(element => {
-        element.style.removeProperty('opacity');
-      });
+      [...groups, slogan].forEach(element => element.style.removeProperty('opacity'));
+      morph.removeAttribute('transform');
+      morph.removeAttribute('style');
+      originalDot.style.removeProperty('opacity');
+      squashDot.removeAttribute('transform');
+      squashDot.removeAttribute('style');
+      header.style.removeProperty('--header-opacity');
+      header.style.removeProperty('--header-logo-opacity');
+      header.style.removeProperty('--header-logo-scale');
+      header.inert = false;
     }
 
-    window.addEventListener('scroll', () => {
-      if (targets.length) queueIntroductionUpdate();
-    }, { passive: true });
-    introduction.addEventListener('sacrix-logo-finished', () => {
-      if (!targets.length || motion.matches) return;
-      queueIntroductionUpdate();
-    });
-    window.addEventListener('resize', measureIntroduction);
+    function updateOnScrollOrResize() {
+      if (!motion.matches) queueIntroductionUpdate();
+    }
+
+    window.addEventListener('scroll', updateOnScrollOrResize, { passive: true });
+    introduction.addEventListener('sacrix-logo-finished', updateOnScrollOrResize);
+    window.addEventListener('resize', updateOnScrollOrResize);
     motion.addEventListener('change', setIntroductionMotion);
     setIntroductionMotion();
-    document.fonts?.ready.then(measureIntroduction);
   }
 
   const canvas = document.getElementById('hero-canvas');
